@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Chat</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><header><div class="logo">AI</div><div><h1>AI Chat</h1><p>محادثة خاصة</p></div></header>
+<div class="notice">قد تتم مراجعة الرسائل والرد عليها من مشغّل بشري، وليس بالضرورة بواسطة ذكاء اصطناعي.</div>
+<section id="chat" class="chat" aria-live="polite"></section>
+<form id="sendForm"><input id="message" maxlength="2000" placeholder="اكتب رسالتك هنا..." autocomplete="off" required><button>إرسال</button></form>
+<p class="small">لا ترسل كلمات مرور أو معلومات مالية أو بيانات حساسة.</p></main>
+<script>
+const chat=document.querySelector('#chat'), form=document.querySelector('#sendForm'), input=document.querySelector('#message');
+let visitor=localStorage.getItem('ai_chat_visitor');
+if(!visitor){visitor=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem('ai_chat_visitor',visitor)}
+function bubble(sender,body){const d=document.createElement('div');d.className='bubble '+(sender==='visitor'?'mine':'theirs');d.textContent=body;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+async function refresh(){try{const r=await fetch('/api/messages?visitor='+encodeURIComponent(visitor));if(!r.ok)return;const rows=await r.json();chat.replaceChildren();rows.forEach(x=>bubble(x.sender,x.body))}catch(e){}}
+form.addEventListener('submit',async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;input.disabled=true;try{const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor,body})});if(r.ok){input.value='';await refresh()}else alert('تعذر إرسال الرسالة. حاول مرة أخرى.')}catch(e){alert('تعذر الاتصال. حاول لاحقاً.')}finally{input.disabled=false;input.focus()}});
+refresh();setInterval(refresh,4000);
+</script></body></html>
